@@ -3,5 +3,5 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="Bomberman/Bomberman.vcxproj" />
+  <Project Path="Bomberman/Bomberman.vcxproj" Id="bdd7c333-ea00-4fe9-a4e5-540837315837" />
 </Solution>

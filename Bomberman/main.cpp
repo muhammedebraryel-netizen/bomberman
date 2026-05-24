@@ -2,6 +2,7 @@
 #include <SFML/Window/Event.hpp>
 #include <SFML/Window/Keyboard.hpp>
 #include <optional>
+#include <cmath>
 #include <vector>
 
 // Harita ayarlari
@@ -46,6 +47,11 @@ int main() {
     // oyuncu baslangic yeri
     sf::Vector2f oyuncuKonum(kare_boyutu / 2.f, kare_boyutu / 2.f);
     float hiz = 4.0f;
+    // oyuncu yaşıyor mu
+    bool oyuncuHayatta = true;
+
+    // ölüm sonrası bekleme
+    sf::Clock olumSaat;
     // bomba şekli
     sf::CircleShape bomba(kare_boyutu / 4.f);
 
@@ -100,19 +106,21 @@ int main() {
         
         // yeni konum
         sf::Vector2f yeniKonum = oyuncuKonum;
+        if (oyuncuHayatta)
+        {
+            // hareket
+            if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::W))
+                yeniKonum.y -= hiz;
 
-        // hareket
-        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::W))
-            yeniKonum.y -= hiz;
+            if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::S))
+                yeniKonum.y += hiz;
 
-        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::S))
-            yeniKonum.y += hiz;
+            if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::A))
+                yeniKonum.x -= hiz;
 
-        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::A))
-            yeniKonum.x -= hiz;
-
-        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::D))
-            yeniKonum.x += hiz;
+            if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::D))
+                yeniKonum.x += hiz;
+        }
 
         // oyuncunun bulunduđu kareyi hesapla
         int sutun = yeniKonum.x / kare_boyutu;
@@ -130,6 +138,23 @@ int main() {
         }
 
         oyuncu.setPosition(oyuncuKonum);
+        if (oyuncuHayatta)
+            oyuncu.setFillColor(sf::Color::Blue);
+        else
+            oyuncu.setFillColor(sf::Color::Red);
+        // yeniden başlat
+        if (!oyuncuHayatta)
+        {
+            if (olumSaat.getElapsedTime().asSeconds() >= 2.f)
+            {
+                oyuncuKonum = sf::Vector2f(
+                    kare_boyutu / 2.f,
+                    kare_boyutu / 2.f
+                );
+
+                oyuncuHayatta = true;
+            }
+        }
         // bomba patlama kontrolü
         if (bombaVar)
         {
@@ -149,6 +174,81 @@ int main() {
             if (patlamaSaat.getElapsedTime().asSeconds() >= 0.5f)
             {
                 patlamaVar = false;
+            }
+        }
+        // patlama kutuları kırsın
+        if (patlamaVar)
+        {
+            int merkezSatir = bombaKonum.y / kare_boyutu;
+            int merkezSutun = bombaKonum.x / kare_boyutu;
+
+            // orta
+            harita[merkezSatir][merkezSutun] = BOS;
+
+            // sağ
+            if (merkezSutun + 1 < sutun_sayisi)
+            {
+                if (harita[merkezSatir][merkezSutun + 1] == KIRILABILIR_KUTU)
+                {
+                    harita[merkezSatir][merkezSutun + 1] = BOS;
+                }
+            }
+
+            // sol
+            if (merkezSutun - 1 >= 0)
+            {
+                if (harita[merkezSatir][merkezSutun - 1] == KIRILABILIR_KUTU)
+                {
+                    harita[merkezSatir][merkezSutun - 1] = BOS;
+                }
+            }
+
+            // üst
+            if (merkezSatir - 1 >= 0)
+            {
+                if (harita[merkezSatir - 1][merkezSutun] == KIRILABILIR_KUTU)
+                {
+                    harita[merkezSatir - 1][merkezSutun] = BOS;
+                }
+            }
+
+            // alt
+            if (merkezSatir + 1 < satir_sayisi)
+            {
+                if (harita[merkezSatir + 1][merkezSutun] == KIRILABILIR_KUTU)
+                {
+                    harita[merkezSatir + 1][merkezSutun] = BOS;
+                }
+            }
+        }
+        // oyuncu patlamaya değdi mi
+        if (patlamaVar && oyuncuHayatta)
+        {
+            float farkX = abs(oyuncuKonum.x - bombaKonum.x);
+            float farkY = abs(oyuncuKonum.y - bombaKonum.y);
+
+            // orta
+            if (farkX < kare_boyutu / 2.f &&
+                farkY < kare_boyutu / 2.f)
+            {
+                oyuncuHayatta = false;
+                olumSaat.restart();
+            }
+
+            // sağ
+            if (farkX < kare_boyutu * 1.5f &&
+                farkY < kare_boyutu / 2.f)
+            {
+                oyuncuHayatta = false;
+                olumSaat.restart();
+            }
+
+            // üst-alt
+            if (farkY < kare_boyutu * 1.5f &&
+                farkX < kare_boyutu / 2.f)
+            {
+                oyuncuHayatta = false;
+                olumSaat.restart();
             }
         }
 
