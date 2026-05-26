@@ -1,188 +1,196 @@
+
 #include <SFML/Graphics.hpp>
 #include <SFML/Window/Event.hpp>
 #include <SFML/Window/Keyboard.hpp>
 #include <optional>
 #include <cmath>
+#include <ctime>
 #include <string>
+#include <iostream>
 #include <vector>
+
+using namespace std;
 
 // Harita ayarlari
 const unsigned int satir_sayisi = 9;
 const unsigned int sutun_sayisi = 13;
 const float kare_boyutu = 64.f;
 
-enum HucreTipi {
+enum HucreTipi
+{
     BOS = 0,
     KIRILAMAZ_DUVAR = 1,
     KIRILABILIR_KUTU = 2
 };
 
-int main() {
+int main()
+{
+    srand(time(NULL));
     // pencere
-    sf::RenderWindow pencere(sf::VideoMode(sf::Vector2u(sutun_sayisi * kare_boyutu, satir_sayisi * kare_boyutu)), "Bomberman");
+    sf::RenderWindow pencere(
+        sf::VideoMode(
+            sf::Vector2u(
+                sutun_sayisi * kare_boyutu,
+                satir_sayisi * kare_boyutu
+            )
+        ),
+        "Bomberman"
+    );
+
     pencere.setFramerateLimit(60);
 
-    // harita
-    int harita[satir_sayisi][sutun_sayisi] = {
-        {0, 0, 0, 2, 2, 0, 2, 0, 2, 2, 0, 0, 0},
-        {0, 1, 2, 1, 2, 1, 0, 1, 2, 1, 2, 1, 0},
-        {2, 2, 2, 2, 0, 2, 2, 2, 0, 2, 2, 2, 2},
-        {0, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 0},
-        {2, 0, 2, 0, 2, 2, 0, 2, 2, 0, 2, 0, 2},
-        {0, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 0},
-        {2, 2, 2, 2, 0, 2, 2, 2, 0, 2, 2, 2, 2},
-        {0, 1, 2, 1, 2, 1, 0, 1, 2, 1, 2, 1, 0},
-        {0, 0, 0, 2, 2, 0, 2, 0, 2, 2, 0, 0, 0}
+    // FONT
+    sf::Font font;
+    if (!font.openFromFile("C:/Windows/Fonts/arial.ttf"))
+    {
+        cout << "Font yuklenemedi!";
+    }
+
+    // BASLIK
+    sf::Text baslik(font);
+    baslik.setString("BOMBERMAN");
+    baslik.setCharacterSize(60);
+    baslik.setFillColor(sf::Color::Yellow);
+    baslik.setStyle(sf::Text::Bold);
+    baslik.setPosition(sf::Vector2f(180.f, 100.f));
+
+    // KOLAY
+    sf::Text kolayYazi(font);
+    kolayYazi.setString("1 - KOLAY");
+    kolayYazi.setCharacterSize(35);
+    kolayYazi.setFillColor(sf::Color::Green);
+    kolayYazi.setPosition(sf::Vector2f(220.f, 260.f));
+
+    // ORTA
+    sf::Text ortaYazi(font);
+    ortaYazi.setString("2 - ORTA");
+    ortaYazi.setCharacterSize(35);
+    ortaYazi.setFillColor(sf::Color::Yellow);
+    ortaYazi.setPosition(sf::Vector2f(220.f, 330.f));
+
+    // ZOR
+    sf::Text zorYazi(font);
+    zorYazi.setString("3 - ZOR");
+    zorYazi.setCharacterSize(35);
+    zorYazi.setFillColor(sf::Color::Red);
+    zorYazi.setPosition(sf::Vector2f(220.f, 400.f));
+
+    // HARITA
+    int harita[satir_sayisi][sutun_sayisi] =
+    {
+        {0,0,0,2,2,0,2,0,2,2,0,0,0},
+        {0,1,2,1,2,1,0,1,2,1,2,1,0},
+        {2,2,2,2,0,2,2,2,0,2,2,2,2},
+        {0,1,2,1,2,1,2,1,2,1,2,1,0},
+        {2,0,2,0,2,2,0,2,2,0,2,0,2},
+        {0,1,2,1,2,1,2,1,2,1,2,1,0},
+        {2,2,2,2,0,2,2,2,0,2,2,2,2},
+        {0,1,2,1,2,1,0,1,2,1,2,1,0},
+        {0,0,0,2,2,0,2,0,2,2,0,0,0}
     };
 
-    // zemin ve duvar
+    // kare
     sf::RectangleShape kare(sf::Vector2f(kare_boyutu, kare_boyutu));
     kare.setOutlineThickness(-1.f);
     kare.setOutlineColor(sf::Color(50, 50, 50));
 
-    // oyuncu karakteri
+    // oyuncu
     sf::CircleShape oyuncu(kare_boyutu / 2.5f);
     oyuncu.setFillColor(sf::Color::Blue);
     oyuncu.setOrigin(sf::Vector2f(oyuncu.getRadius(), oyuncu.getRadius()));
-
-    // oyuncu baslangic yeri
     sf::Vector2f oyuncuKonum(kare_boyutu / 2.f, kare_boyutu / 2.f);
-    float hiz = 4.0f;
-    // düşman
+    float hiz = 4.f;
+
+    // dusman
     sf::CircleShape dusman(kare_boyutu / 2.5f);
-
     dusman.setFillColor(sf::Color::Red);
-
-    dusman.setOrigin(sf::Vector2f(
-        dusman.getRadius(),
-        dusman.getRadius()
-    ));
-
-    sf::Vector2f dusmanKonum(
-        11 * kare_boyutu + kare_boyutu / 2.f,
-        7 * kare_boyutu + kare_boyutu / 2.f
-    );
-
-    float dusmanHiz = 2.0f;
-
-    // yön
+    dusman.setOrigin(sf::Vector2f(dusman.getRadius(), dusman.getRadius()));
+    sf::Vector2f dusmanKonum(11 * kare_boyutu + kare_boyutu / 2.f, 8 * kare_boyutu + kare_boyutu / 2.f);
+    float dusmanHiz = 1.5f;
     int yonX = -1;
-    int yonY = 0;                                   
-    // oyuncu yaşıyor mu
+    int yonY = 0;
+
+    // durumlar
     bool oyuncuHayatta = true;
-    // skor
-    int skor = 0;
-    // menü kontrolü
     bool oyunBasladi = false;
+    int skor = 0;
 
-    // ölüm sonrası bekleme
+    // olum zamani
     sf::Clock olumSaat;
-    // bomba şekli
+
+    // bomba
     sf::CircleShape bomba(kare_boyutu / 4.f);
-
     bomba.setFillColor(sf::Color::Black);
-
     bomba.setOrigin(sf::Vector2f(bomba.getRadius(), bomba.getRadius()));
-
-    
     bool bombaVar = false;
-
-   
     sf::Vector2f bombaKonum;
-
-    
     sf::Clock bombaSaat;
 
-    
+    // patlama
     bool patlamaVar = false;
-
-    
     sf::Clock patlamaSaat;
-
     sf::RectangleShape patlama(sf::Vector2f(kare_boyutu, kare_boyutu));
-
     patlama.setFillColor(sf::Color::Yellow);
 
     
-    while (pencere.isOpen()) {
+    std::vector<sf::Vector2i> patlamaHucreleri;
 
-        while (const std::optional<sf::Event> olay = pencere.pollEvent()) {
-            // space ile bomba bırak
-            if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space))
-            {
-                if (!bombaVar && !patlamaVar)
-                {
-                    int bombaSatir = oyuncuKonum.y / kare_boyutu;
-                    int bombaSutun = oyuncuKonum.x / kare_boyutu;
-
-                    bombaKonum.x = bombaSutun * kare_boyutu + kare_boyutu / 2.f;
-                    bombaKonum.y = bombaSatir * kare_boyutu + kare_boyutu / 2.f;
-
-                    bombaVar = true;
-
-                    // süreyi başlat
-                    bombaSaat.restart();
-                }
-            }
+    // OYUN DONGUSU
+    while (pencere.isOpen())
+    {
+        while (const std::optional<sf::Event> olay = pencere.pollEvent())
+        {
             if (olay->is<sf::Event::Closed>())
+            {
                 pencere.close();
-        }
-
-        
-        // yeni konum
-        sf::Vector2f yeniKonum = oyuncuKonum;
-        // düşman hareketi
-        sf::Vector2f yeniDusmanKonum = dusmanKonum;
-
-        yeniDusmanKonum.x += yonX * dusmanHiz;
-        yeniDusmanKonum.y += yonY * dusmanHiz;
-
-        int dusmanSutun = yeniDusmanKonum.x / kare_boyutu;
-        int dusmanSatir = yeniDusmanKonum.y / kare_boyutu;
-
-        // çarpışma kontrolü
-        if (harita[dusmanSatir][dusmanSutun] == BOS)
-        {
-            dusmanKonum = yeniDusmanKonum;
-        }
-        else
-        {
-            // rastgele yön değiştir
-            int rastgele = rand() % 4;
-
-            if (rastgele == 0)
-            {
-                yonX = 1;
-                yonY = 0;
-            }
-
-            if (rastgele == 1)
-            {
-                yonX = -1;
-                yonY = 0;
-            }
-
-            if (rastgele == 2)
-            {
-                yonX = 0;
-                yonY = 1;
-            }
-
-            if (rastgele == 3)
-            {
-                yonX = 0;
-                yonY = -1;
             }
         }
-        // enter ile başlat
-        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Enter))
+
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Num1))
         {
             oyunBasladi = true;
+            dusmanHiz = 1.5f;
         }
-        if (oyunBasladi && oyuncuHayatta)
-           
+
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Num2))
         {
-            // hareket
+            oyunBasladi = true;
+            dusmanHiz = 2.5f;
+        }
+
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Num3))
+        {
+            oyunBasladi = true;
+            dusmanHiz = 4.f;
+        }
+
+        // MENU
+        if (!oyunBasladi)
+        {
+            if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Num1))
+            {
+                oyunBasladi = true;
+                dusmanHiz = 1.5f;
+            }
+
+            if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Num2))
+            {
+                oyunBasladi = true;
+                dusmanHiz = 2.5f;
+            }
+
+            if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Num3))
+            {
+                oyunBasladi = true;
+                dusmanHiz = 4.f;
+            }
+        }
+
+        // oyuncu hareket
+        sf::Vector2f yeniKonum = oyuncuKonum;
+
+        if (oyunBasladi && oyuncuHayatta)
+        {
             if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::W))
                 yeniKonum.y -= hiz;
 
@@ -196,15 +204,11 @@ int main() {
                 yeniKonum.x += hiz;
         }
 
-        // oyuncunun bulunduđu kareyi hesapla
-        int sutun = yeniKonum.x / kare_boyutu;
-        int satir = yeniKonum.y / kare_boyutu;
+        int sutun = static_cast<int>(yeniKonum.x / kare_boyutu);
+        int satir = static_cast<int>(yeniKonum.y / kare_boyutu);
 
-        // harita siniri kontrolü
-        if (satir >= 0 && satir < satir_sayisi &&
-            sutun >= 0 && sutun < sutun_sayisi)
+        if (satir >= 0 && satir < satir_sayisi && sutun >= 0 && sutun < sutun_sayisi)
         {
-            // sadece bos karede hareket etsin
             if (harita[satir][sutun] == BOS)
             {
                 oyuncuKonum = yeniKonum;
@@ -212,212 +216,245 @@ int main() {
         }
 
         oyuncu.setPosition(oyuncuKonum);
-        // düşman oyuncuya değdi mi
-        float farkX = abs(oyuncuKonum.x - dusmanKonum.x);
-        float farkY = abs(oyuncuKonum.y - dusmanKonum.y);
 
-        if (farkX < kare_boyutu / 2.f &&
-            farkY < kare_boyutu / 2.f)
+        // dusman hareket
+        sf::Vector2f yeniDusmanKonum = dusmanKonum;
+
+        yeniDusmanKonum.x += yonX * dusmanHiz;
+        yeniDusmanKonum.y += yonY * dusmanHiz;
+
+        // Çarpışmayı düşmanın merkezine göre değil, ilerlediği yöndeki uç kısmına (yarıçap) göre hesapla
+        float yariCap = dusman.getRadius();
+        float kontrolX = yeniDusmanKonum.x + (yonX * yariCap);
+        float kontrolY = yeniDusmanKonum.y + (yonY * yariCap);
+
+        int dusmanSutun = static_cast<int>(kontrolX / kare_boyutu);
+        int dusmanSatir = static_cast<int>(kontrolY / kare_boyutu);
+
+        
+        if (dusmanSatir >= 0 && dusmanSatir < satir_sayisi &&
+            dusmanSutun >= 0 && dusmanSutun < sutun_sayisi &&
+            harita[dusmanSatir][dusmanSutun] == BOS)
         {
-            oyuncuHayatta = false;
-
-            olumSaat.restart();
+            dusmanKonum = yeniDusmanKonum; 
         }
-        if (oyuncuHayatta)
-            oyuncu.setFillColor(sf::Color::Blue);
         else
-            oyuncu.setFillColor(sf::Color::Red);
-        // yeniden başlat
-        if (!oyuncuHayatta)
         {
-            if (olumSaat.getElapsedTime().asSeconds() >= 2.f)
-            {
-                oyuncuKonum = sf::Vector2f(
-                    kare_boyutu / 2.f,
-                    kare_boyutu / 2.f
-                );
+            // Duvara çarptı veya harita dışına çıkmaya çalıştı! Hemen yeni bir yön seç.
+            int rastgele = rand() % 4;
 
-                oyuncuHayatta = true;
+            if (rastgele == 0) { yonX = 1; yonY = 0; }       // Sağ
+            else if (rastgele == 1) { yonX = -1; yonY = 0; } // Sol
+            else if (rastgele == 2) { yonX = 0; yonY = 1; }  // Aşağı
+            else if (rastgele == 3) { yonX = 0; yonY = -1; } // Yukarı
+        }
+
+        dusman.setPosition(dusmanKonum);
+
+        // bomba bırak
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space))
+        {
+            if (!bombaVar && !patlamaVar)
+            {
+                int bombaSatir = static_cast<int>(oyuncuKonum.y / kare_boyutu);
+                int bombaSutun = static_cast<int>(oyuncuKonum.x / kare_boyutu);
+
+                bombaKonum.x = bombaSutun * kare_boyutu + kare_boyutu / 2.f;
+                bombaKonum.y = bombaSatir * kare_boyutu + kare_boyutu / 2.f;
+
+                bombaVar = true;
+                bombaSaat.restart();
             }
         }
-        // bomba patlama kontrolü
+
+        // Bomba patlama ve kutu kırma mantığı
         if (bombaVar)
         {
             if (bombaSaat.getElapsedTime().asSeconds() >= 3.f)
             {
                 bombaVar = false;
-
                 patlamaVar = true;
-
                 patlamaSaat.restart();
-            }
-        }
 
-        // patlama kısa süre görünsün
-        if (patlamaVar)
-        {
-            if (patlamaSaat.getElapsedTime().asSeconds() >= 0.5f)
-            {
-                patlamaVar = false;
-            }
-        }
-        // patlama kutuları kırsın
-        if (patlamaVar)
-        {
-            int merkezSatir = bombaKonum.y / kare_boyutu;
-            int merkezSutun = bombaKonum.x / kare_boyutu;
+               
+                patlamaHucreleri.clear();
 
-            // orta
-            harita[merkezSatir][merkezSutun] = BOS;
+                int merkezSatir = static_cast<int>(bombaKonum.y / kare_boyutu);
+                int merkezSutun = static_cast<int>(bombaKonum.x / kare_boyutu);
 
-            // sağ
-            if (merkezSutun + 1 < sutun_sayisi)
-            {
-                if (harita[merkezSatir][merkezSutun + 1] == KIRILABILIR_KUTU)
+                
+                patlamaHucreleri.push_back(sf::Vector2i(merkezSutun, merkezSatir));
+
+                
+                int yonler[4][2] = { {1, 0}, {-1, 0}, {0, 1}, {0, -1} };
+
+                for (int i = 0; i < 4; i++)
                 {
-                    harita[merkezSatir][merkezSutun + 1] = BOS;
-                    skor += 10;
-                }
-            }
+                    for (int mesafe = 1; mesafe <= 2; mesafe++) 
+                    {
+                        int kontrolSutun = merkezSutun + (yonler[i][0] * mesafe);
+                        int kontrolSatir = merkezSatir + (yonler[i][1] * mesafe);
 
-            // sol
-            if (merkezSutun - 1 >= 0)
-            {
-                if (harita[merkezSatir][merkezSutun - 1] == KIRILABILIR_KUTU)
-                {
-                    harita[merkezSatir][merkezSutun - 1] = BOS;
-                    skor += 10;
-                }
-            }
-
-            // üst
-            if (merkezSatir - 1 >= 0)
-            {
-                if (harita[merkezSatir - 1][merkezSutun] == KIRILABILIR_KUTU)
-                {
-                    harita[merkezSatir - 1][merkezSutun] = BOS;
-                    skor += 10;
-                }
-            }
-
-            // alt
-            if (merkezSatir + 1 < satir_sayisi)
-            {
-                if (harita[merkezSatir + 1][merkezSutun] == KIRILABILIR_KUTU)
-                {
-                    harita[merkezSatir + 1][merkezSutun] = BOS;
-                    skor += 10;
+                        
+                        if (kontrolSutun >= 0 && kontrolSutun < sutun_sayisi &&
+                            kontrolSatir >= 0 && kontrolSatir < satir_sayisi)
+                        {
+                            
+                            if (harita[kontrolSatir][kontrolSutun] == KIRILAMAZ_DUVAR)
+                            {
+                                break;
+                            }
+                            
+                            else if (harita[kontrolSatir][kontrolSutun] == KIRILABILIR_KUTU)
+                            {
+                                patlamaHucreleri.push_back(sf::Vector2i(kontrolSutun, kontrolSatir));
+                                harita[kontrolSatir][kontrolSutun] = BOS;
+                                skor += 10;
+                                break; 
+                            }
+                            
+                            else if (harita[kontrolSatir][kontrolSutun] == BOS)
+                            {
+                                patlamaHucreleri.push_back(sf::Vector2i(kontrolSutun, kontrolSatir));
+                            }
+                        }
+                    }
                 }
             }
         }
-        // oyuncu patlamaya değdi mi
+
         if (patlamaVar && oyuncuHayatta)
         {
-            float farkX = abs(oyuncuKonum.x - bombaKonum.x);
-            float farkY = abs(oyuncuKonum.y - bombaKonum.y);
+            
+            int oyuncuSutun = static_cast<int>(oyuncuKonum.x / kare_boyutu);
+            int oyuncuSatir = static_cast<int>(oyuncuKonum.y / kare_boyutu);
 
-            // orta
-            if (farkX < kare_boyutu / 2.f &&
-                farkY < kare_boyutu / 2.f)
+            
+            for (const auto& hucre : patlamaHucreleri)
             {
-                oyuncuHayatta = false;
-                olumSaat.restart();
-            }
-
-            // sağ
-            if (farkX < kare_boyutu * 1.5f &&
-                farkY < kare_boyutu / 2.f)
-            {
-                oyuncuHayatta = false;
-                olumSaat.restart();
-            }
-
-            // üst-alt
-            if (farkY < kare_boyutu * 1.5f &&
-                farkX < kare_boyutu / 2.f)
-            {
-                oyuncuHayatta = false;
-                olumSaat.restart();
+                
+                if (oyuncuSutun == hucre.x && oyuncuSatir == hucre.y)
+                {
+                    oyuncuHayatta = false;
+                    olumSaat.restart();
+                    break; // Oyuncu öldüğü için diğer hücrelere bakmaya gerek yok
+                }
             }
         }
-        pencere.setTitle("Bomberman | Skor: " + std::to_string(skor));
+        if (!oyuncuHayatta)
+        {
+            oyuncu.setFillColor(sf::Color::Red);
+
+            if (olumSaat.getElapsedTime().asSeconds() >= 2.f)
+            {
+                // Her şeyi sıfırla ve menüye dön
+                oyunBasladi = false;
+                oyuncuHayatta = true;
+                skor = 0;
+                bombaVar = false;
+                patlamaVar = false;
+                oyuncuKonum = sf::Vector2f(kare_boyutu / 2.f, kare_boyutu / 2.f);
+                dusmanKonum = sf::Vector2f(10 * kare_boyutu + kare_boyutu / 2.f, 8 * kare_boyutu + kare_boyutu / 2.f);
+       
+                int baslangicHaritasi[satir_sayisi][sutun_sayisi] = {
+                    {0,0,0,2,2,0,2,0,2,2,0,0,0},
+                    {0,1,2,1,2,1,0,1,2,1,2,1,0},
+                    {2,2,2,2,0,2,2,2,0,2,2,2,2},
+                    {0,1,2,1,2,1,2,1,2,1,2,1,0},
+                    {2,0,2,0,2,2,0,2,2,0,2,0,2},
+                    {0,1,2,1,2,1,2,1,2,1,2,1,0},
+                    {2,2,2,2,0,2,2,2,0,2,2,2,2},
+                    {0,1,2,1,2,1,0,1,2,1,2,1,0},
+                    {0,0,0,2,2,0,2,0,2,2,0,0,0}
+                };
+
+                for (unsigned int i = 0; i < satir_sayisi; i++) {
+                    for (unsigned int j = 0; j < sutun_sayisi; j++) {
+                        harita[i][j] = baslangicHaritasi[i][j];
+                    }
+                }
+            }
+        }
+        else
+        {
+            oyuncu.setFillColor(sf::Color::Blue);
+        }
+
+        // baslik
+        pencere.setTitle(
+            "Bomberman | Skor: " + to_string(skor)
+        );
+
+        
         pencere.clear();
-        // menü ekranı
+
+        // MENU 
         if (!oyunBasladi)
         {
+            pencere.clear(sf::Color(20, 20, 20));
+
+            pencere.draw(baslik);
+            pencere.draw(kolayYazi);
+            pencere.draw(ortaYazi);
+            pencere.draw(zorYazi);
+
             pencere.display();
+
             continue;
         }
 
-        // harita
-        for (unsigned int i = 0; i < satir_sayisi; ++i) {
-            for (unsigned int j = 0; j < sutun_sayisi; ++j) {
-                kare.setPosition(sf::Vector2f(j * kare_boyutu, i * kare_boyutu));
+        // harita çiz
+        for (unsigned int i = 0; i < satir_sayisi; i++)
+        {
+            for (unsigned int j = 0; j < sutun_sayisi; j++)
+            {
+                kare.setPosition(
+                    sf::Vector2f(
+                        j * kare_boyutu,
+                        i * kare_boyutu
+                    )
+                );
 
                 if (harita[i][j] == KIRILAMAZ_DUVAR)
-                    kare.setFillColor(sf::Color(100, 100, 100)); // gri
+                {
+                    kare.setFillColor(sf::Color(100, 100, 100));
+                }
                 else if (harita[i][j] == KIRILABILIR_KUTU)
-                    kare.setFillColor(sf::Color(200, 100, 50));  // kahverengi
+                {
+                    kare.setFillColor(sf::Color(200, 100, 50));
+                }
                 else
-                    kare.setFillColor(sf::Color(34, 139, 34));   // yeţil
+                {
+                    kare.setFillColor(sf::Color(34, 139, 34));
+                }
 
                 pencere.draw(kare);
             }
         }
 
-        // oyuncuyu çiz
+        // çizimler
         pencere.draw(oyuncu);
-        dusman.setPosition(dusmanKonum);
-
         pencere.draw(dusman);
-        // bombayı çiz
+
         if (bombaVar)
         {
             bomba.setPosition(bombaKonum);
             pencere.draw(bomba);
         }
-        // patlama çiz
+
+        
         if (patlamaVar)
         {
-            // orta
-            patlama.setPosition(sf::Vector2f(
-                bombaKonum.x - kare_boyutu / 2.f,
-                bombaKonum.y - kare_boyutu / 2.f
-            ));
-
-            pencere.draw(patlama);
-
-            // sağ
-            patlama.setPosition(sf::Vector2f(
-                bombaKonum.x + kare_boyutu / 2.f,
-                bombaKonum.y - kare_boyutu / 2.f
-            ));
-
-            pencere.draw(patlama);
-
-            // sol
-            patlama.setPosition(sf::Vector2f(
-                bombaKonum.x - kare_boyutu * 1.5f,
-                bombaKonum.y - kare_boyutu / 2.f
-            ));
-
-            pencere.draw(patlama);
-
-            // üst
-            patlama.setPosition(sf::Vector2f(
-                bombaKonum.x - kare_boyutu / 2.f,
-                bombaKonum.y - kare_boyutu * 1.5f
-            ));
-
-            pencere.draw(patlama);
-
-            // alt
-            patlama.setPosition(sf::Vector2f(
-                bombaKonum.x - kare_boyutu / 2.f,
-                bombaKonum.y + kare_boyutu / 2.f
-            ));
-
-            pencere.draw(patlama);
+            for (const auto& hucre : patlamaHucreleri)
+            {
+                patlama.setPosition(
+                    sf::Vector2f(
+                        hucre.x * kare_boyutu,
+                        hucre.y * kare_boyutu
+                    )
+                );
+                pencere.draw(patlama);
+            }
         }
 
         pencere.display();
